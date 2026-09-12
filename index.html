@@ -1,9 +1,343 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#18130b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon.svg"><link rel="manifest" href="manifest.webmanifest"><title>EVENTSPIX — ASSISTANT DE PRÉPARATION</title><style>
-:root{--ink:#201b14;--paper:#f7f3eb;--card:#fffdfa;--gold:#d4a711;--cream:#f6e29a;--line:#e5ded3;--muted:#716960;--green:#287355}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.35 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:max(13px,env(safe-area-inset-top)) 18px 13px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 12px #0004}.top strong{letter-spacing:.3px}.top small{display:block;font-size:10px;color:var(--cream);text-transform:uppercase;letter-spacing:1px}.badge{background:var(--gold);color:var(--ink);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800}main{max-width:1160px;margin:auto;padding:18px 14px 70px}.tabs{display:flex;overflow:auto;gap:8px;padding-bottom:14px}.tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;color:var(--muted);white-space:nowrap}.tabs button.active{background:var(--ink);color:white;border-color:var(--ink)}.panel{display:none}.panel.active{display:block}.event,.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 2px 13px #291d1008}.event{display:grid;grid-template-columns:2fr 1fr 2fr;gap:11px}.event label{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.5px}.event input{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:9px;background:#fff;color:var(--ink)}.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(285px,.8fr);gap:18px;margin-top:18px;align-items:start}.heading{display:flex;justify-content:space-between;align-items:center;margin:0 0 9px}.heading h2{margin:0;font-size:19px}.heading span{font-size:12px;color:var(--muted)}.group{margin:10px 0}.group h3{margin:0;background:var(--cream);padding:8px 11px;border-radius:8px 8px 0 0;font-size:13px}.row{display:grid;grid-template-columns:25px minmax(105px,1fr) 90px auto;gap:9px;align-items:center;background:#fff;padding:9px 10px;border:1px solid var(--line);border-top:0}.row:last-child{border-radius:0 0 8px 8px}.row.selected{background:#f2faf5}.row input{width:18px;height:18px;accent-color:var(--green)}.row b{font-size:14px}.row small{color:var(--muted);font-size:11px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:250px}.quantity{display:flex;align-items:center;border:1px solid var(--line);border-radius:7px;overflow:hidden}.quantity button{border:0;background:#f4efe6;width:25px;height:27px;font-weight:800}.quantity span{width:31px;text-align:center;font-size:12px;font-weight:800}.note{font-size:11px;color:var(--muted);min-width:0;max-width:130px}.summary{position:sticky;top:76px}.summary h2{margin:0;font-size:18px}.progress{background:#e7e0d5;height:9px;border-radius:99px;overflow:hidden;margin:13px 0 6px}.progress i{display:block;height:100%;background:var(--green);transition:.2s}.summary p{font-size:13px;color:var(--muted);margin:0}.list{list-style:none;margin:13px 0 0;padding:0;max-height:46vh;overflow:auto}.list li{border-top:1px solid var(--line);padding:8px 0;display:flex;justify-content:space-between;gap:10px;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.action{border:0;border-radius:8px;padding:9px 12px;background:var(--ink);color:#fff;font-weight:700;font-size:13px}.action.alt{background:#eee5d5;color:var(--ink)}.search{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;margin:0 0 12px;background:#fff}.table{width:100%;border-collapse:collapse;font-size:13px}.table th{background:var(--cream);text-align:left}.table td,.table th{padding:9px;border:1px solid var(--line);vertical-align:top}.help p{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}.toast{position:fixed;z-index:9;bottom:20px;left:50%;transform:translate(-50%,130px);background:var(--ink);color:#fff;padding:10px 14px;border-radius:99px;font-size:13px;transition:.25s}.toast.show{transform:translate(-50%,0)}@media(max-width:730px){.event{grid-template-columns:1fr 1fr}.event label:first-child{grid-column:1/-1}.layout{display:block}.summary{position:static;margin-top:18px}.note{display:none}.row{grid-template-columns:25px minmax(90px,1fr) auto}.row small{max-width:180px}}@media print{.top,.tabs,.summary,.actions{display:none}main{padding:0}.panel{display:none!important}#prestation{display:block!important}.event{border:0}.row{break-inside:avoid}}
-</style></head><body><header class="top"><div><strong>EVENTSPIX — ASSISTANT DE PRÉPARATION</strong><small>Prestation</small></div><span class="badge" id="count">0 sélectionné</span></header><main><nav class="tabs"><button class="active" data-page="prestation">Prestation</button><button data-page="inventaire">Inventaire</button><button data-page="regles">Règles</button><button data-page="mode">Mode d'emploi</button></nav><section class="panel active" id="prestation"><div class="event"><label>Nom de la prestation<input id="name"></label><label>Date<input id="date" type="date"></label><label>Lieu<input id="place"></label></div><div class="layout"><div><div class="heading"><h2>Matériel</h2><span>Quantité · Sélectionné ? · Catégorie</span></div><div id="materials"></div><div class="heading" style="margin-top:23px"><h2>ACCESSOIRES À PRÉPARER</h2><span>Quantité conseillée · Pris ? · Notes</span></div><div id="accessories"></div></div><aside class="box summary"><h2>À préparer</h2><div class="progress"><i id="bar"></i></div><p id="progressText">Aucun matériel sélectionné.</p><ul class="list" id="list"></ul><div class="actions"><button class="action" id="export">Exporter la liste</button><button class="action alt" onclick="window.print()">Imprimer</button><button class="action alt" id="reset">Réinitialiser</button></div></aside></div></section><section class="panel" id="inventaire"><div class="box"><div class="heading"><h2>Inventaire</h2><span>Quantité disponible</span></div><table class="table" id="inventoryTable"></table></div></section><section class="panel" id="regles"><div class="box"><div class="heading"><h2>Règles</h2></div><table class="table" id="rulesTable"></table></div></section><section class="panel" id="mode"><div class="box help" id="help"></div></section></main><div id="toast" class="toast"></div><script>
-const material=[
-['X32',1,'Audio','Alimentation + réseau'],['S32',1,'Audio','Alimentation + réseau / liaison X32'],['Mackie DL 16',1,'Audio','Alimentation '],['Yamaha 01 v',1,'Audio','Alimentation + XLR'],['Mackie SRM450',6,'Audio','Alimentation + XLR'],['Mackie SW1501',2,'Audio','Alimentation + XLR'],['Mackie srm350',2,'Audio','Alimentation + XLR'],['Fbt max 4',2,'Audio','Alimentation + XLR'],['Jbl BT',2,'Audio','Alimentation '],['Yamaha  stage pass 1K',2,'Audio','Alimentation + XLR'],['Lyre Spot RTK',8,'Lumière','Alimentation + DMX'],['Bee Eye',4,'Lumière','Alimentation + DMX'],['Blinder 2 lampes LED',4,'Lumière','Alimentation + DMX'],['Wash',2,'Lumière','Alimentation + DMX'],['Mini Wash',2,'Lumière','Alimentation + DMX'],['Barre motorisée',2,'Lumière','Alimentation + DMX'],['Par batterie',8,'Lumière','Alimentation + DMX'],['Cob 60W',4,'Lumière','Alimentation + DMX'],['Led par tri ',2,'Lumière','Alimentation + DMX'],['Par plat face ',16,'Lumière','Alimentation + DMX'],['Par 56 court',8,'Lumière','Alimentation + DMX'],['Poursuite ',1,'Lumière','Alimentation + pied '],['Laser 5W',2,'Lumière','Alimentation + DMX'],['Laser 3W',1,'Lumière','Alimentation + DMX'],['Boule à facettes',1,'Lumière','Alimentation + Dmx + pin spot '],['Digiblind',8,'Lumière','Alimentation + DMX'],['Mémé ',1,'Lumière','Alimentation + daslight'],['Wolfmix',1,'Lumière','Valise + akai apc mini mk1'],['PC portable',2,'DJ/Contrôle','Alimentation + USB/vidéo selon installation'],['Numark mix stream pro',1,'DJ/Contrôle','Ssd + Alimentation '],['H2000',1,'FX','Alimentation + DMX'],['CO2',2,'FX','Alimentation + DMX'],['Fumée lourde',1,'FX','Alimentation + DMX'],['Video projecteur',2,'Video','Alimentation + HDMI'],['Ecran projection',1,'Video','RAS'],['Sony A7',1,'Photo video','Sac objectifs + chargeur '],['Sony A6',1,'Photo video','Sac objectifs + chargeur'],['Insta 360 + go pro',1,'Photo video','Valise '],['Dii osmo pocket 4',1,'Photo video','Sac et accessoires'],['Canon xc10',1,'Photo video','Valise + ronin + micro ']
-];const accessories=[['Câble Ethernet 50M',2,''],['Boitier snake 4 entrées 4 sorties',2,''],['Câble XLR',10,''],['Câble DMX',12,''],['Terminaison DMX',2,''],['Rallonge électrique',6,''],['Multiprise',4,''],['Bloc secteur / alimentation',4,''],['Adaptateur vidéo HDMI / mini-HDMI / DP / VGA',1,''],['Câbles USB',3,''],["Pieds d'enceinte",2,''],['Pieds / supports lumière',4,''],['Gaffer',2,''],['Passe cable ',5,''],['Stand adj',2,'Pont '],['Tabouret ',2,''],['Pied petite structure ',2,''],['Échelle petite structure ',2,'Clavettes + goupilles'],['Pont 5M',2,''],['Échelle grande structure ',4,'Goupilles'],['Ventilateur ',1,''],['Livre d’or audio ',1,''],['Photo Booth ',1,'Alimentation + Gravity '],['Embase lourdes carré',4,''],['Embase lourdes ronde',1,''],['Rallonge gravity ',8,''],['Tube gravity ',4,''],['Tube millenium ',1,''],['Tube liaison tête sub court ',2,''],['Tube liaison tête sub réglable ',2,''],['Bloque prise régie ',1,''],['T long ',2,''],['T moyen',4,''],['T court',4,''],['T rond 35Mm',2,''],['Élingues ',20,'']];
-const inventory=[['X32','Audio',1],['S32','Audio',1],['Mackie SRM450','Audio',2],['Mackie SW1501','Audio',2],['Lyre Spot','Lumière',8],['Bee Eye','Lumière',4],['Blinder 2 lampes LED','Lumière',4],['Wash','Lumière',2],['Barre motorisée','Lumière',2],['AKAI APC Mini','DJ/Contrôle',1],['AKAI MIDImix','DJ/Contrôle',1],['PC portable','DJ/Contrôle',1],['Écran tactile 15,6"','Vidéo',2],['DVC Gold / interface Daslight','Lumière',1]];const rules=[['SRM450','Câble XLR','1 par enceinte minimum','2 enceintes = 2 XLR'],['SW1501','Câble XLR','1 par caisson minimum','2 caissons = 2 XLR'],['Lyre Spot','Câble DMX','1 par appareil + marge','8 lyres = au moins 8 liaisons selon chaînage'],['Bee Eye','Câble DMX','1 par appareil + marge','4 appareils = au moins 4 liaisons selon chaînage'],['Blinder 2 lampes LED','Câble DMX','1 par appareil + marge','4 appareils = au moins 4 liaisons selon chaînage'],['Wash','Câble DMX','1 par appareil + marge','2 appareils = au moins 2 liaisons selon chaînage'],['X32 + S32','Câble Ethernet','1 liaison','X32 ↔ S32']];const help=["1. Dans l'onglet Prestation, indique le nom, la date et le lieu.","2. Mets « Oui » dans « Sélectionné ? » pour le matériel réellement emporté.","3. La liste des accessoires donne la base à préparer.","4. Dans Inventaire, garde les quantités réellement disponibles.","5. Dans Règles, on pourra ajouter les relations exactes entre chaque appareil et ses câbles.","6. Cette première version est volontairement simple : la prochaine étape peut automatiser les quantités de câbles en fonction des appareils sélectionnés.","7. Le fichier peut être ouvert sur Mac et sur iPhone avec Excel ou Numbers et synchronisé via iCloud/OneDrive."];
-const all=[...material.map((x,i)=>({id:'m'+i,name:x[0],qty:x[1],cat:x[2],note:x[3],type:'m'})),...accessories.map((x,i)=>({id:'a'+i,name:x[0],qty:x[1],note:x[2],type:'a'}))],$=s=>document.querySelector(s);let state=JSON.parse(localStorage.getItem('eventspix-source-v1')||'{"selected":{},"event":{}}');state.selected??={};state.event??={};function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function get(i){return state.selected[i.id]}function save(){localStorage.setItem('eventspix-source-v1',JSON.stringify(state))}function row(i){let s=get(i),q=s?.qty||i.qty;return `<div class="row ${s?'selected':''}"><input type="checkbox" data-check="${i.id}" ${s?'checked':''}><div><b>${esc(i.name)}</b><small>${i.type==='m'?esc(i.cat):' '}</small></div><div class="quantity"><button data-q="${i.id}" data-d="-1">−</button><span>${q}</span><button data-q="${i.id}" data-d="1">+</button></div><span class="note">${esc(i.note)}</span></div>`}function renderGroup(items){let cats=[...new Set(items.map(x=>x.cat||'Accessoire'))];return cats.map(c=>`<div class="group"><h3>${esc(c)}</h3>${items.filter(x=>(x.cat||'Accessoire')===c).map(row).join('')}</div>`).join('')}function render(){let chosen=all.filter(get),done=chosen.filter(x=>get(x).done).length;$('#materials').innerHTML=renderGroup(all.filter(x=>x.type==='m'));$('#accessories').innerHTML=renderGroup(all.filter(x=>x.type==='a'));$('#count').textContent=`${chosen.length} sélectionné${chosen.length>1?'s':''}`;let percent=chosen.length?Math.round(done/chosen.length*100):0;$('#bar').style.width=percent+'%';$('#progressText').textContent=chosen.length?`${done} pris sur ${chosen.length} sélectionné${chosen.length>1?'s':''}.`:'Aucun matériel sélectionné.';$('#list').innerHTML=chosen.length?chosen.map(i=>`<li data-done="${i.id}"><span>${esc(i.name)} × ${get(i).qty}</span><b>${get(i).done?'✓':'Pris ?'}</b></li>`).join(''):'<li style="color:#716960">Sélectionnez le matériel nécessaire.</li>';bind()}function bind(){document.querySelectorAll('[data-check]').forEach(e=>e.onchange=()=>{let i=all.find(x=>x.id===e.dataset.check);if(e.checked)state.selected[i.id]={qty:i.qty,done:false};else delete state.selected[i.id];save();render()});document.querySelectorAll('[data-q]').forEach(e=>e.onclick=()=>{let i=all.find(x=>x.id===e.dataset.q);if(!get(i))state.selected[i.id]={qty:i.qty,done:false};state.selected[i.id].qty=Math.max(1,state.selected[i.id].qty+Number(e.dataset.d));save();render()});document.querySelectorAll('[data-done]').forEach(e=>e.onclick=()=>{let i=all.find(x=>x.id===e.dataset.done);state.selected[i.id].done=!state.selected[i.id].done;save();render()})}['name','date','place'].forEach(id=>{let e=$('#'+id);e.value=state.event[id]||'';e.oninput=()=>{state.event[id]=e.value;save()}});document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('#'+b.dataset.page).classList.add('active')});function table(id,headers,data){$(id).innerHTML='<thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+data.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody>'}table('#inventoryTable',['Matériel','Catégorie','Quantité disponible','Notes'],inventory.map(x=>[...x,'']));table('#rulesTable',['Matériel','Accessoire','Ratio / règle','Exemple','Notes'],rules.map(x=>[...x,'']));$('#help').innerHTML=help.map(x=>'<p>'+esc(x)+'</p>').join('');function toast(x){$('#toast').textContent=x;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),2200)}$('#export').onclick=()=>{let title=state.event.name||'EVENTSPIX — ASSISTANT DE PRÉPARATION',meta=[state.event.date,state.event.place].filter(Boolean).join(' — '),text=[title,meta,'',...all.filter(get).map(i=>`${get(i).done?'✓':'☐'} ${i.name} × ${get(i).qty}${i.note?' — '+i.note:''}`)].join('\n');navigator.clipboard?.writeText(text).then(()=>toast('Liste copiée')).catch(()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download='preparation-eventspix.txt';a.click()})};$('#reset').onclick=()=>{if(confirm('Réinitialiser la préparation ?')){localStorage.removeItem('eventspix-source-v1');location.reload()}};render();if('serviceWorker'in navigator)navigator.serviceWorker.register('service-worker.js');
-</script></body></html>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18130b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<title>EVENTSPIX — ASSISTANT DE PRÉPARATION</title>
+<style>
+:root{--ink:#201b14;--paper:#f7f3eb;--card:#fffdfa;--gold:#d4a711;--cream:#f6e29a;--line:#e5ded3;--muted:#716960;--green:#287355;--red:#a33b2d}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.35 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:max(13px,env(safe-area-inset-top)) 18px 13px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 12px #0004}.top strong{letter-spacing:.3px}.top small{display:block;font-size:10px;color:var(--cream);text-transform:uppercase;letter-spacing:1px}
+.badge{background:var(--gold);color:var(--ink);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800}
+main{max-width:1160px;margin:auto;padding:18px 14px 70px}.tabs{display:flex;overflow:auto;gap:8px;padding-bottom:14px}.tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;color:var(--muted);white-space:nowrap}.tabs button.active{background:var(--ink);color:white;border-color:var(--ink)}
+.panel{display:none}.panel.active{display:block}.event,.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 2px 13px #291d1008}.event{display:grid;grid-template-columns:2fr 1fr 2fr;gap:11px}.event label{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.5px}.event input{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:9px;background:#fff;color:var(--ink)}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(285px,.8fr);gap:18px;margin-top:18px;align-items:start}.heading{display:flex;justify-content:space-between;align-items:center;margin:0 0 9px}.heading h2{margin:0;font-size:19px}.heading span{font-size:12px;color:var(--muted)}
+.group{margin:10px 0}.group h3{margin:0;background:var(--cream);padding:8px 11px;border-radius:8px 8px 0 0;font-size:13px}.row{display:grid;grid-template-columns:25px minmax(105px,1fr) 90px auto;gap:9px;align-items:center;background:#fff;padding:9px 10px;border:1px solid var(--line);border-top:0}.row:last-child{border-radius:0 0 8px 8px}.row.selected{background:#f2faf5}.row input{width:18px;height:18px;accent-color:var(--green)}.row b{font-size:14px}.row small{color:var(--muted);font-size:11px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:250px}.quantity{display:flex;align-items:center;border:1px solid var(--line);border-radius:7px;overflow:hidden}.quantity button{border:0;background:#f4efe6;width:25px;height:27px;font-weight:800}.quantity span{width:31px;text-align:center;font-size:12px;font-weight:800}.note{font-size:11px;color:var(--muted);min-width:0;max-width:130px}
+.summary{position:sticky;top:76px}.summary h2{margin:0;font-size:18px}.progress{background:#e7e0d5;height:9px;border-radius:99px;overflow:hidden;margin:13px 0 6px}.progress i{display:block;height:100%;background:var(--green);transition:.2s}.summary p{font-size:13px;color:var(--muted);margin:0}.list{list-style:none;margin:13px 0 0;padding:0;max-height:46vh;overflow:auto}.list li{border-top:1px solid var(--line);padding:8px 0;display:flex;justify-content:space-between;gap:10px;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.action{border:0;border-radius:8px;padding:9px 12px;background:var(--ink);color:#fff;font-weight:700;font-size:13px}.action.alt{background:#eee5d5;color:var(--ink)}.action.danger{background:var(--red)}
+.search{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;margin:0 0 12px;background:#fff}.table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse;font-size:13px}.table th{background:var(--cream);text-align:left}.table td,.table th{padding:9px;border:1px solid var(--line);vertical-align:top}.table td.actions-cell{white-space:nowrap;width:1%}.mini{border:0;border-radius:7px;padding:6px 9px;background:#eee5d5;color:var(--ink);font-weight:700;margin-right:4px}.mini.delete{background:#f3d8d3;color:var(--red)}
+.inventory-form{display:none;margin-bottom:15px;padding:14px;background:#f9f5ed;border:1px solid var(--line);border-radius:10px}.inventory-form.show{display:block}.form-grid{display:grid;grid-template-columns:2fr 1.2fr .8fr 2fr;gap:9px}.form-grid label{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase}.form-grid input,.form-grid select,.form-grid textarea{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:9px;background:#fff;color:var(--ink)}.form-grid textarea{min-height:40px;resize:vertical}.form-buttons{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.help p{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}.toast{position:fixed;z-index:9;bottom:20px;left:50%;transform:translate(-50%,130px);background:var(--ink);color:#fff;padding:10px 14px;border-radius:99px;font-size:13px;transition:.25s}.toast.show{transform:translate(-50%,0)}
+@media(max-width:730px){.event{grid-template-columns:1fr 1fr}.event label:first-child{grid-column:1/-1}.layout{display:block}.summary{position:static;margin-top:18px}.note{display:none}.row{grid-template-columns:25px minmax(90px,1fr) auto}.row small{max-width:180px}.form-grid{grid-template-columns:1fr 1fr}.form-grid label:first-child{grid-column:1/-1}}
+@media print{.top,.tabs,.summary,.actions,.inventory-form,.inventory-actions{display:none}main{padding:0}.panel{display:none!important}#prestation{display:block!important}.event{border:0}.row{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><strong>EVENTSPIX — ASSISTANT DE PRÉPARATION</strong><small>Prestation</small></div>
+  <span class="badge" id="count">0 sélectionné</span>
+</header>
+<main>
+<nav class="tabs">
+  <button class="active" data-page="prestation">Prestation</button>
+  <button data-page="inventaire">Inventaire</button>
+  <button data-page="regles">Règles</button>
+  <button data-page="mode">Mode d'emploi</button>
+</nav>
+
+<section class="panel active" id="prestation">
+  <div class="event">
+    <label>Nom de la prestation<input id="name"></label>
+    <label>Date<input id="date" type="date"></label>
+    <label>Lieu<input id="place"></label>
+  </div>
+  <div class="layout">
+    <div>
+      <div class="heading"><h2>Matériel</h2><span>Quantité · Sélectionné ? · Catégorie</span></div>
+      <div id="materials"></div>
+      <div class="heading" style="margin-top:23px"><h2>ACCESSOIRES À PRÉPARER</h2><span>Quantité conseillée · Pris ? · Notes</span></div>
+      <div id="accessories"></div>
+    </div>
+    <aside class="box summary">
+      <h2>À préparer</h2><div class="progress"><i id="bar"></i></div>
+      <p id="progressText">Aucun matériel sélectionné.</p>
+      <ul class="list" id="list"></ul>
+      <div class="actions">
+        <button class="action" id="export">Exporter la liste</button>
+        <button class="action alt" onclick="window.print()">Imprimer</button>
+        <button class="action alt" id="reset">Réinitialiser</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="panel" id="inventaire">
+  <div class="box">
+    <div class="heading">
+      <h2>Inventaire</h2>
+      <span id="inventoryCount"></span>
+    </div>
+    <div class="inventory-actions actions" style="margin-top:0;margin-bottom:12px">
+      <button class="action" id="addInventory">+ Ajouter du matériel</button>
+    </div>
+    <div class="inventory-form" id="inventoryForm">
+      <div class="form-grid">
+        <label>Nom du matériel<input id="invName" placeholder="Ex. Machine à fumée"></label>
+        <label>Catégorie
+          <select id="invCat">
+            <option>Audio</option><option>Lumière</option><option>DJ/Contrôle</option><option>FX</option><option>Video</option><option>Photo video</option><option>Structure</option><option>Autre</option>
+          </select>
+        </label>
+        <label>Quantité<input id="invQty" type="number" min="0" value="1"></label>
+        <label>Notes<input id="invNote" placeholder="Alimentation, DMX, accessoires..."></label>
+      </div>
+      <div class="form-buttons">
+        <button class="action" id="saveInventory">Enregistrer</button>
+        <button class="action alt" id="cancelInventory">Annuler</button>
+      </div>
+    </div>
+    <div class="table-wrap"><table class="table" id="inventoryTable"></table></div>
+  </div>
+</section>
+
+<section class="panel" id="regles">
+  <div class="box"><div class="heading"><h2>Règles</h2></div><div class="table-wrap"><table class="table" id="rulesTable"></table></div></div>
+</section>
+<section class="panel" id="mode"><div class="box help" id="help"></div></section>
+</main>
+<div id="toast" class="toast"></div>
+
+<script>
+const baseMaterial=[
+['X32',1,'Audio','Alimentation + réseau'],
+['S32',1,'Audio','Alimentation + réseau / liaison X32'],
+['Mackie DL 16',1,'Audio','Alimentation'],
+['Yamaha 01 v',1,'Audio','Alimentation + XLR'],
+['Mackie SRM450',6,'Audio','Alimentation + XLR'],
+['Mackie SW1501',2,'Audio','Alimentation + XLR'],
+['Mackie srm350',2,'Audio','Alimentation + XLR'],
+['Fbt max 4',2,'Audio','Alimentation + XLR'],
+['Jbl BT',2,'Audio','Alimentation'],
+['Yamaha stage pass 1K',2,'Audio','Alimentation + XLR'],
+['Lyre Spot RTK',8,'Lumière','Alimentation + DMX'],
+['Bee Eye',4,'Lumière','Alimentation + DMX'],
+['Blinder 2 lampes LED',4,'Lumière','Alimentation + DMX'],
+['Wash',2,'Lumière','Alimentation + DMX'],
+['Mini Wash',2,'Lumière','Alimentation + DMX'],
+['Barre motorisée',2,'Lumière','Alimentation + DMX'],
+['Par batterie',8,'Lumière','Alimentation + DMX'],
+['Cob 60W',4,'Lumière','Alimentation + DMX'],
+['Led par tri',2,'Lumière','Alimentation + DMX'],
+['Par plat face',16,'Lumière','Alimentation + DMX'],
+['Par 56 court',8,'Lumière','Alimentation + DMX'],
+['Poursuite',1,'Lumière','Alimentation + pied'],
+['Laser 5W',2,'Lumière','Alimentation + DMX'],
+['Laser 3W',1,'Lumière','Alimentation + DMX'],
+['Boule à facettes',1,'Lumière','Alimentation + DMX + pin spot'],
+['Digiblind',8,'Lumière','Alimentation + DMX'],
+['Mémé',1,'Lumière','Alimentation + Daslight'],
+['Wolfmix',1,'Lumière','Valise + AKAI APC Mini MK1'],
+['DVC Gold / interface Daslight',1,'Lumière','Interface DMX'],
+['AKAI APC Mini',1,'DJ/Contrôle','USB'],
+['AKAI MIDImix',1,'DJ/Contrôle','USB'],
+['PC portable',2,'DJ/Contrôle','Alimentation + USB/vidéo selon installation'],
+['Numark mix stream pro',1,'DJ/Contrôle','SSD + alimentation'],
+['H2000',1,'FX','Alimentation + DMX'],
+['CO2',2,'FX','Alimentation + DMX'],
+['Fumée lourde',1,'FX','Alimentation + DMX'],
+['Video projecteur',2,'Video','Alimentation + HDMI'],
+['Ecran projection',1,'Video','RAS'],
+['Écran tactile 15,6"',2,'Video','USB / vidéo'],
+['Sony A7',1,'Photo video','Sac objectifs + chargeur'],
+['Sony A6',1,'Photo video','Sac objectifs + chargeur'],
+['Insta 360 + go pro',1,'Photo video','Valise'],
+['Dii osmo pocket 4',1,'Photo video','Sac et accessoires'],
+['Canon xc10',1,'Photo video','Valise + ronin + micro']
+];
+
+const accessories=[
+['Câble Ethernet 50M',2,''],['Boitier snake 4 entrées 4 sorties',2,''],['Câble XLR',10,''],
+['Câble DMX',12,''],['Terminaison DMX',2,''],['Rallonge électrique',6,''],['Multiprise',4,''],
+['Bloc secteur / alimentation',4,''],['Adaptateur vidéo HDMI / mini-HDMI / DP / VGA',1,''],['Câbles USB',3,''],
+['Pieds d’enceinte',2,''],['Pieds / supports lumière',4,''],['Gaffer',2,''],['Passe cable',5,''],
+['Stand adj',2,'Pont'],['Tabouret',2,''],['Pied petite structure',2,''],['Échelle petite structure',2,'Clavettes + goupilles'],
+['Pont 5M',2,''],['Échelle grande structure',4,'Goupilles'],['Ventilateur',1,''],['Livre d’or audio',1,''],
+['Photo Booth',1,'Alimentation + Gravity'],['Embase lourdes carré',4,''],['Embase lourdes ronde',1,''],
+['Rallonge gravity',8,''],['Tube gravity',4,''],['Tube millenium',1,''],['Tube liaison tête sub court',2,''],
+['Tube liaison tête sub réglable',2,''],['Bloque prise régie',1,''],['T long',2,''],['T moyen',4,''],
+['T court',4,''],['T rond 35Mm',2,''],['Élingues',20,'']
+];
+
+const defaultStock={
+'X32':1,'S32':1,'Mackie SRM450':2,'Mackie SW1501':2,'Lyre Spot RTK':8,'Bee Eye':4,
+'Blinder 2 lampes LED':4,'Wash':2,'Barre motorisée':2,'AKAI APC Mini':1,'AKAI MIDImix':1,
+'PC portable':1,'Écran tactile 15,6"':2,'DVC Gold / interface Daslight':1
+};
+
+const rules=[
+['SRM450','Câble XLR','1 par enceinte minimum','2 enceintes = 2 XLR'],
+['SW1501','Câble XLR','1 par caisson minimum','2 caissons = 2 XLR'],
+['Lyre Spot RTK','Câble DMX','1 par appareil + marge','8 lyres = au moins 8 liaisons selon chaînage'],
+['Bee Eye','Câble DMX','1 par appareil + marge','4 appareils = au moins 4 liaisons selon chaînage'],
+['Blinder 2 lampes LED','Câble DMX','1 par appareil + marge','4 appareils = au moins 4 liaisons selon chaînage'],
+['Wash','Câble DMX','1 par appareil + marge','2 appareils = au moins 2 liaisons selon chaînage'],
+['X32 + S32','Câble Ethernet','1 liaison','X32 ↔ S32']
+];
+
+const help=[
+'1. Dans l’onglet Prestation, indique le nom, la date et le lieu.',
+'2. Coche le matériel réellement emporté et ajuste sa quantité avec − / +.',
+'3. Dans Inventaire, la quantité disponible correspond à ton stock réel.',
+'4. Utilise « + Ajouter du matériel » pour créer une nouvelle ligne.',
+'5. Un matériel ajouté dans Inventaire apparaît automatiquement dans Prestation.',
+'6. Tu peux modifier ou supprimer les lignes de l’inventaire. Les modifications sont conservées sur cet appareil.',
+'7. Les accessoires restent séparés du stock principal.'
+];
+
+const $=s=>document.querySelector(s);
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+let inventory=JSON.parse(localStorage.getItem('eventspix-inventory-v2')||'null');
+if(!Array.isArray(inventory)){
+  inventory=baseMaterial.map((x,i)=>({
+    id:'m'+i,name:x[0],cat:x[2],qty:defaultStock[x[0]]??x[1],note:x[3]
+  }));
+}
+let state=JSON.parse(localStorage.getItem('eventspix-source-v1')||'{"selected":{},"event":{}}');
+state.selected??={};state.event??={};
+let editingId=null;
+
+function saveInventory(){localStorage.setItem('eventspix-inventory-v2',JSON.stringify(inventory))}
+function save(){localStorage.setItem('eventspix-source-v1',JSON.stringify(state))}
+function getMaterials(){
+  return inventory.map(x=>({id:'m'+x.id,name:x.name,qty:Number(x.qty)||0,cat:x.cat,note:x.note,type:'m'}));
+}
+function getAll(){
+  return [...getMaterials(),...accessories.map((x,i)=>({id:'a'+i,name:x[0],qty:x[1],note:x[2],type:'a'}))];
+}
+function get(i){return state.selected[i.id]}
+
+function row(i){
+  let s=get(i),q=s?.qty||i.qty;
+  return `<div class="row ${s?'selected':''}">
+    <input type="checkbox" data-check="${i.id}" ${s?'checked':''}>
+    <div><b>${esc(i.name)}</b><small>${i.type==='m'?esc(i.cat):' '}</small></div>
+    <div class="quantity"><button data-q="${i.id}" data-d="-1">−</button><span>${q}</span><button data-q="${i.id}" data-d="1">+</button></div>
+    <span class="note">${esc(i.note)}</span>
+  </div>`;
+}
+function renderGroup(items){
+  let cats=[...new Set(items.map(x=>x.cat||'Accessoire'))];
+  return cats.map(c=>`<div class="group"><h3>${esc(c)}</h3>${items.filter(x=>(x.cat||'Accessoire')===c).map(row).join('')}</div>`).join('');
+}
+
+function render(){
+  const all=getAll(),chosen=all.filter(get),done=chosen.filter(x=>get(x).done).length;
+  $('#materials').innerHTML=renderGroup(all.filter(x=>x.type==='m'));
+  $('#accessories').innerHTML=renderGroup(all.filter(x=>x.type==='a'));
+  $('#count').textContent=`${chosen.length} sélectionné${chosen.length>1?'s':''}`;
+  let percent=chosen.length?Math.round(done/chosen.length*100):0;
+  $('#bar').style.width=percent+'%';
+  $('#progressText').textContent=chosen.length?`${done} pris sur ${chosen.length} sélectionné${chosen.length>1?'s':''}.`:'Aucun matériel sélectionné.';
+  $('#list').innerHTML=chosen.length?chosen.map(i=>`<li data-done="${i.id}"><span>${esc(i.name)} × ${get(i).qty}</span><b>${get(i).done?'✓':'Pris ?'}</b></li>`).join(''):'<li style="color:#716960">Sélectionnez le matériel nécessaire.</li>';
+  bind();
+}
+
+function bind(){
+  document.querySelectorAll('[data-check]').forEach(e=>e.onchange=()=>{
+    let i=getAll().find(x=>x.id===e.dataset.check);
+    if(e.checked)state.selected[i.id]={qty:i.qty,done:false};else delete state.selected[i.id];
+    save();render();
+  });
+  document.querySelectorAll('[data-q]').forEach(e=>e.onclick=()=>{
+    let i=getAll().find(x=>x.id===e.dataset.q);
+    if(!get(i))state.selected[i.id]={qty:i.qty,done:false};
+    state.selected[i.id].qty=Math.max(1,state.selected[i.id].qty+Number(e.dataset.d));
+    save();render();
+  });
+  document.querySelectorAll('[data-done]').forEach(e=>e.onclick=()=>{
+    let i=getAll().find(x=>x.id===e.dataset.done);
+    if(!i)return;
+    state.selected[i.id].done=!state.selected[i.id].done;save();render();
+  });
+}
+
+['name','date','place'].forEach(id=>{
+  let e=$('#'+id);e.value=state.event[id]||'';
+  e.oninput=()=>{state.event[id]=e.value;save()}
+});
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button,.panel').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');$('#'+b.dataset.page).classList.add('active');
+  if(b.dataset.page==='inventaire')renderInventory();
+});
+
+function table(id,headers,data){
+  $(id).innerHTML='<thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+
+    data.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody>';
+}
+
+function renderInventory(){
+  $('#inventoryCount').textContent=`${inventory.length} article${inventory.length>1?'s':''}`;
+  $('#inventoryTable').innerHTML=
+    '<thead><tr><th>Matériel</th><th>Catégorie</th><th>Quantité disponible</th><th>Notes</th><th>Actions</th></tr></thead><tbody>'+
+    inventory.map(x=>`<tr>
+      <td><b>${esc(x.name)}</b></td><td>${esc(x.cat)}</td><td>${esc(x.qty)}</td><td>${esc(x.note||'')}</td>
+      <td class="actions-cell"><button class="mini" data-edit="${esc(x.id)}">Modifier</button><button class="mini delete" data-delete="${esc(x.id)}">Supprimer</button></td>
+    </tr>`).join('')+'</tbody>';
+
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+    const x=inventory.find(i=>i.id===b.dataset.edit);if(!x)return;
+    editingId=x.id;
+    $('#invName').value=x.name;$('#invCat').value=x.cat;$('#invQty').value=x.qty;$('#invNote').value=x.note||'';
+    $('#inventoryForm').classList.add('show');$('#saveInventory').textContent='Enregistrer les modifications';
+    window.scrollTo({top:document.querySelector('#inventaire').offsetTop,behavior:'smooth'});
+  });
+
+  document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{
+    const x=inventory.find(i=>i.id===b.dataset.delete);if(!x)return;
+    if(!confirm(`Supprimer « ${x.name} » de l'inventaire ? Il disparaîtra aussi de Prestation.`))return;
+    inventory=inventory.filter(i=>i.id!==x.id);delete state.selected['m'+x.id];
+    saveInventory();save();renderInventory();render();toast('Matériel supprimé');
+  });
+}
+
+function clearForm(){
+  editingId=null;$('#invName').value='';$('#invCat').value='Audio';$('#invQty').value=1;$('#invNote').value='';
+  $('#saveInventory').textContent='Enregistrer';
+}
+$('#addInventory').onclick=()=>{$('#inventoryForm').classList.add('show');clearForm();$('#invName').focus()};
+$('#cancelInventory').onclick=()=>{$('#inventoryForm').classList.remove('show');clearForm()};
+$('#saveInventory').onclick=()=>{
+  const name=$('#invName').value.trim(),cat=$('#invCat').value,qty=Math.max(0,Number($('#invQty').value)||0),note=$('#invNote').value.trim();
+  if(!name){toast('Indique le nom du matériel');return}
+  if(editingId){
+    const x=inventory.find(i=>i.id===editingId);
+    if(x){x.name=name;x.cat=cat;x.qty=qty;x.note=note}
+    toast('Matériel modifié');
+  }else{
+    const id='custom-'+Date.now();
+    inventory.push({id,name,cat,qty,note});
+    toast('Matériel ajouté');
+  }
+  saveInventory();$('#inventoryForm').classList.remove('show');clearForm();renderInventory();render();
+};
+
+table('#rulesTable',['Matériel','Accessoire','Ratio / règle','Exemple','Notes'],rules.map(x=>[...x,'']));
+$('#help').innerHTML=help.map(x=>'<p>'+esc(x)+'</p>').join('');
+
+function toast(x){$('#toast').textContent=x;$('#toast').classList.add('show');setTimeout(()=>$('#toast').classList.remove('show'),2200)}
+
+$('#export').onclick=()=>{
+  let title=state.event.name||'EVENTSPIX — ASSISTANT DE PRÉPARATION',
+      meta=[state.event.date,state.event.place].filter(Boolean).join(' — '),
+      text=[title,meta,'',...getAll().filter(get).map(i=>`${get(i).done?'✓':'☐'} ${i.name} × ${get(i).qty}${i.note?' — '+i.note:''}`)].join('\n');
+  navigator.clipboard?.writeText(text).then(()=>toast('Liste copiée')).catch(()=>{
+    let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download='preparation-eventspix.txt';a.click()
+  });
+};
+
+$('#reset').onclick=()=>{
+  if(confirm('Réinitialiser la préparation ?')){localStorage.removeItem('eventspix-source-v1');location.reload()}
+};
+
+render();renderInventory();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('service-worker.js');
+</script>
+</body>
+</html>
