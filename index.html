@@ -69,7 +69,7 @@ main{max-width:1160px;margin:auto;padding:18px 14px 70px}.tabs{display:flex;over
   <div class="box">
     <div class="heading">
       <h2>Inventaire</h2>
-      <span><span id="inventoryCount"></span> · <small id="syncStatus">Connexion à Supabase…</small></span>
+      <span><span id="syncStatus">Connexion à la base…</span> · <span id="inventoryCount"></span></span>
     </div>
     <div class="inventory-actions actions" style="margin-top:0;margin-bottom:12px">
       <button class="action" id="addInventory">+ Ajouter du matériel</button>
@@ -184,52 +184,82 @@ const help=[
 '3. Dans Inventaire, la quantité disponible correspond à ton stock réel.',
 '4. Utilise « + Ajouter du matériel » pour créer une nouvelle ligne.',
 '5. Un matériel ajouté dans Inventaire apparaît automatiquement dans Prestation.',
-'6. Les modifications de l’inventaire sont partagées automatiquement entre les appareils.',
+'6. Tu peux modifier ou supprimer les lignes de l’inventaire. Les modifications sont conservées sur cet appareil.',
 '7. Les accessoires restent séparés du stock principal.'
 ];
 
 const $=s=>document.querySelector(s);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
+// Configuration Supabase : clé publishable prévue pour une utilisation dans le navigateur.
 const SUPABASE_URL='https://opcilvnllbsdemeqbzyo.supabase.co';
 const SUPABASE_KEY='sb_publishable_ByK9blZCVzWtHna-75S2ig_-R9DxaiR';
+const INVENTORY_ENDPOINT=SUPABASE_URL+'/rest/v1/eventspix_inventory';
+async function supabaseRequest(url,options={}){
+  const response=await fetch(url,{...options,headers:{
+    apikey:SUPABASE_KEY,
+    Authorization:'Bearer '+SUPABASE_KEY,
+    'Content-Type':'application/json',
+    ...options.headers
+  }});
+  const body=await response.text();
+  if(!response.ok)throw new Error(body||('Erreur HTTP '+response.status));
+  return body?JSON.parse(body):null;
+}
+function fromRemote(row){return {id:row.id,name:row.name,cat:row.category||'Autre',qty:Number(row.quantity)||0,note:row.notes||''}}
+function toRemote(item){return {name:item.name,category:item.cat||'Autre',quantity:Number(item.qty)||0,notes:item.note||''}}
+
 let inventory=JSON.parse(localStorage.getItem('eventspix-inventory-v2')||'null');
-if(!Array.isArray(inventory)) inventory=baseMaterial.map((x,i)=>({id:'m'+i,name:x[0],cat:x[2],qty:defaultStock[x[0]]??x[1],note:x[3]}));
+if(!Array.isArray(inventory)){
+  inventory=baseMaterial.map((x,i)=>({
+    id:'m'+i,name:x[0],cat:x[2],qty:defaultStock[x[0]]??x[1],note:x[3]
+  }));
+}
 let state=JSON.parse(localStorage.getItem('eventspix-source-v1')||'{"selected":{},"event":{}}');
 state.selected??={};state.event??={};
-let editingId=null, inventoryReady=false, syncBusy=false;
+let editingId=null;
 
 function saveInventory(){localStorage.setItem('eventspix-inventory-v2',JSON.stringify(inventory))}
-function save(){localStorage.setItem('eventspix-source-v1',JSON.stringify(state))}
-async function sb(path,options={}){
-  const response=await fetch(`${SUPABASE_URL}/rest/v1/${path}`,{...options,headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',...(options.headers||{})}});
-  if(!response.ok){const detail=await response.text();throw new Error(`Supabase (${response.status}) : ${detail}`)}
-  return response.status===204?null:response.json();
-}
-function fromRemote(rows){return rows.map(x=>({id:x.id,name:x.name,cat:x.category,qty:x.quantity,note:x.notes||''}));}
-async function refreshInventory(showError=true){
+async function loadInventoryFromSupabase(){
+  const status=$('#syncStatus');
   try{
-    const rows=await sb('eventspix_inventory?select=id,name,category,quantity,notes,updated_at&order=name.asc');
-    if(rows.length===0 && !inventoryReady){
-      const seed=inventory.map(x=>({name:x.name,category:x.cat||'Autre',quantity:Number(x.qty)||0,notes:x.note||''}));
-      if(seed.length) await sb('eventspix_inventory?on_conflict=name',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify(seed)});
-      const migrated=await sb('eventspix_inventory?select=id,name,category,quantity,notes,updated_at&order=name.asc');
-      inventory=fromRemote(migrated);
-    }else inventory=fromRemote(rows);
-    inventoryReady=true;saveInventory();renderInventory();render();
-    const status=document.getElementById('syncStatus');if(status)status.textContent='Inventaire partagé synchronisé';
-  }catch(err){
-    const status=document.getElementById('syncStatus');if(status)status.textContent='Erreur de synchronisation';
-    if(showError)toast('Connexion Supabase impossible : '+err.message);
-    console.error(err);
+    status.textContent='Synchronisation…';
+    let rows=await supabaseRequest(INVENTORY_ENDPOINT+'?select=id,name,category,quantity,notes&order=name.asc');
+    if(!rows.length){
+      // Première connexion : importer le stock déjà présent dans cet appareil.
+      const payload=inventory.map(toRemote);
+      if(payload.length){
+        try{
+          rows=await supabaseRequest(INVENTORY_ENDPOINT+'?select=id,name,category,quantity,notes',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(payload)});
+        }catch(seedError){
+          // Un autre appareil a éventuellement effectué l'import au même moment.
+          rows=await supabaseRequest(INVENTORY_ENDPOINT+'?select=id,name,category,quantity,notes&order=name.asc');
+          if(!rows.length)throw seedError;
+        }
+      }
+    }
+    inventory=rows.map(fromRemote);
+    saveInventory();renderInventory();render();
+    status.textContent='Synchronisé';
+  }catch(error){
+    console.error('Supabase inventory:',error);
+    status.textContent='Hors ligne / erreur';
+    toast('Connexion Supabase impossible. Vérifie la table et les règles d’accès.');
   }
 }
-async function saveRemote(item,isNew){
-  const payload={name:item.name,category:item.cat||'Autre',quantity:Number(item.qty)||0,notes:item.note||''};
-  if(isNew) await sb('eventspix_inventory',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(payload)});
-  else await sb(`eventspix_inventory?id=eq.${encodeURIComponent(item.id)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(payload)});
-  await refreshInventory();
+async function saveRemoteItem(item,isNew){
+  if(isNew){
+    const rows=await supabaseRequest(INVENTORY_ENDPOINT+'?select=id,name,category,quantity,notes',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(toRemote(item))});
+    return fromRemote(rows[0]);
+  }
+  const rows=await supabaseRequest(INVENTORY_ENDPOINT+'?id=eq.'+encodeURIComponent(item.id)+'&select=id,name,category,quantity,notes',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(toRemote(item))});
+  if(!rows.length)throw new Error('Aucune ligne mise à jour');
+  return fromRemote(rows[0]);
 }
+async function deleteRemoteItem(item){
+  await supabaseRequest(INVENTORY_ENDPOINT+'?id=eq.'+encodeURIComponent(item.id),{method:'DELETE'});
+}
+function save(){localStorage.setItem('eventspix-source-v1',JSON.stringify(state))}
 function getMaterials(){
   return inventory.map(x=>({id:'m'+x.id,name:x.name,qty:Number(x.qty)||0,cat:x.cat,note:x.note,type:'m'}));
 }
@@ -316,10 +346,14 @@ function renderInventory(){
     window.scrollTo({top:document.querySelector('#inventaire').offsetTop,behavior:'smooth'});
   });
 
-  document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{
     const x=inventory.find(i=>i.id===b.dataset.delete);if(!x)return;
-    if(!confirm(`Supprimer « ${x.name} » de l'inventaire ? Il disparaîtra aussi de Prestation.`))return;
-    (async()=>{try{await sb(`eventspix_inventory?id=eq.${encodeURIComponent(x.id)}`,{method:'DELETE',headers:{Prefer:'return=minimal'}});delete state.selected['m'+x.id];save();await refreshInventory();toast('Matériel supprimé pour tous les appareils')}catch(err){toast('Suppression impossible : '+err.message)}})();
+    if(!confirm(`Supprimer « ${x.name} » de l'inventaire partagé ? Il disparaîtra aussi de Prestation sur les autres appareils.`))return;
+    try{
+      await deleteRemoteItem(x);
+      inventory=inventory.filter(i=>i.id!==x.id);delete state.selected['m'+x.id];
+      saveInventory();save();renderInventory();render();toast('Matériel supprimé partout');
+    }catch(error){console.error(error);toast('Suppression impossible : '+(error.message||'erreur Supabase'));}
   });
 }
 
@@ -332,15 +366,24 @@ $('#cancelInventory').onclick=()=>{$('#inventoryForm').classList.remove('show');
 $('#saveInventory').onclick=async()=>{
   const name=$('#invName').value.trim(),cat=$('#invCat').value,qty=Math.max(0,Number($('#invQty').value)||0),note=$('#invNote').value.trim();
   if(!name){toast('Indique le nom du matériel');return}
-  const isNew=!editingId;
-  const item=isNew?{id:null,name,cat,qty,note}:{...inventory.find(i=>i.id===editingId),name,cat,qty,note};
-  if(!isNew&&!item.id){toast('Matériel introuvable, actualise l’inventaire');return}
-  $('#saveInventory').disabled=true;
+  const button=$('#saveInventory');button.disabled=true;button.textContent='Synchronisation…';
   try{
-    await saveRemote(item,isNew);
-    $('#inventoryForm').classList.remove('show');clearForm();toast(isNew?'Matériel ajouté et partagé':'Matériel modifié et partagé');
-  }catch(err){toast('Enregistrement impossible : '+err.message);console.error(err)}
-  finally{$('#saveInventory').disabled=false}
+    let saved;
+    if(editingId){
+      const x=inventory.find(i=>i.id===editingId);if(!x)throw new Error('Matériel introuvable');
+      saved=await saveRemoteItem({...x,name,cat,qty,note},false);
+      inventory=inventory.map(i=>i.id===editingId?saved:i);
+      toast('Matériel modifié et synchronisé');
+    }else{
+      saved=await saveRemoteItem({name,cat,qty,note},true);
+      inventory.push(saved);
+      toast('Matériel ajouté et synchronisé');
+    }
+    saveInventory();$('#syncStatus').textContent='Synchronisé';
+    $('#inventoryForm').classList.remove('show');clearForm();renderInventory();render();
+  }catch(error){
+    console.error(error);toast('Enregistrement impossible : '+(error.message||'erreur Supabase'));
+  }finally{button.disabled=false;button.textContent=editingId?'Enregistrer les modifications':'Enregistrer'}
 };
 
 table('#rulesTable',['Matériel','Accessoire','Ratio / règle','Exemple','Notes'],rules.map(x=>[...x,'']));
@@ -361,9 +404,7 @@ $('#reset').onclick=()=>{
   if(confirm('Réinitialiser la préparation ?')){localStorage.removeItem('eventspix-source-v1');location.reload()}
 };
 
-render();renderInventory();
-refreshInventory();
-setInterval(()=>{if(!document.hidden&&!syncBusy)refreshInventory(false)},10000);
+render();renderInventory();loadInventoryFromSupabase();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('service-worker.js');
 </script>
 </body>
