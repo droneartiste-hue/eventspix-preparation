@@ -68,8 +68,12 @@ main{max-width:1160px;margin:auto;padding:18px 14px 70px}.tabs{display:flex;over
 <section class="panel" id="inventaire">
   <div class="box">
     <div class="heading">
-      <h2>Inventaire</h2>
+      <h2 id="inventoryHeading">Inventaire – Matériel</h2>
       <span><span id="syncStatus">Connexion à la base…</span> · <span id="inventoryCount"></span></span>
+    </div>
+    <div class="tabs" style="padding:8px 0 12px">
+      <button class="active" id="materialTab" type="button">Matériel</button>
+      <button id="accessoryTab" type="button">Accessoires</button>
     </div>
     <div class="inventory-actions actions" style="margin-top:0;margin-bottom:12px">
       <button class="action" id="addInventory">+ Ajouter du matériel</button>
@@ -149,7 +153,7 @@ const baseMaterial=[
 ['Canon xc10',1,'Photo video','Valise + ronin + micro']
 ];
 
-const accessories=[
+const defaultAccessories=[
 ['Câble Ethernet 50M',2,''],['Boitier snake 4 entrées 4 sorties',2,''],['Câble XLR',10,''],
 ['Câble DMX',12,''],['Terminaison DMX',2,''],['Rallonge électrique',6,''],['Multiprise',4,''],
 ['Bloc secteur / alimentation',4,''],['Adaptateur vidéo HDMI / mini-HDMI / DP / VGA',1,''],['Câbles USB',3,''],
@@ -185,7 +189,7 @@ const help=[
 '4. Utilise « + Ajouter du matériel » pour créer une nouvelle ligne.',
 '5. Un matériel ajouté dans Inventaire apparaît automatiquement dans Prestation.',
 '6. Tu peux modifier ou supprimer les lignes de l’inventaire. Les modifications sont conservées sur cet appareil.',
-'7. Les accessoires restent séparés du stock principal.'
+'7. Les accessoires sont gérés dans leur propre onglet Inventaire et restent disponibles dans la préparation.'
 ];
 
 const $=s=>document.querySelector(s);
@@ -195,6 +199,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 const SUPABASE_URL='https://opcilvnllbsdemeqbzyo.supabase.co';
 const SUPABASE_KEY='sb_publishable_ByK9blZCVzWtHna-75S2ig_-R9DxaiR';
 const INVENTORY_ENDPOINT=SUPABASE_URL+'/rest/v1/eventspix_inventory';
+const ACCESSORY_ENDPOINT=SUPABASE_URL+'/rest/v1/eventspix_accessories';
 async function supabaseRequest(url,options={}){
   const response=await fetch(url,{...options,headers:{
     apikey:SUPABASE_KEY,
@@ -218,6 +223,9 @@ if(!Array.isArray(inventory)){
 let state=JSON.parse(localStorage.getItem('eventspix-source-v1')||'{"selected":{},"event":{}}');
 state.selected??={};state.event??={};
 let editingId=null;
+let inventoryKind='material';
+let accessoryInventory=[];
+let editingKind='material';
 
 function saveInventory(){localStorage.setItem('eventspix-inventory-v2',JSON.stringify(inventory))}
 async function loadInventoryFromSupabase(){
@@ -226,45 +234,50 @@ async function loadInventoryFromSupabase(){
     status.textContent='Synchronisation…';
     let rows=await supabaseRequest(INVENTORY_ENDPOINT+'?select=id,name,category,quantity,notes&order=name.asc');
     if(!rows.length){
-      // Première connexion : importer le stock déjà présent dans cet appareil.
       const payload=inventory.map(toRemote);
       if(payload.length){
-        try{
-          rows=await supabaseRequest(INVENTORY_ENDPOINT+'?select=id,name,category,quantity,notes',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(payload)});
-        }catch(seedError){
-          // Un autre appareil a éventuellement effectué l'import au même moment.
-          rows=await supabaseRequest(INVENTORY_ENDPOINT+'?select=id,name,category,quantity,notes&order=name.asc');
-          if(!rows.length)throw seedError;
-        }
+        try{rows=await supabaseRequest(INVENTORY_ENDPOINT+'?select=id,name,category,quantity,notes',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(payload)});}
+        catch(seedError){rows=await supabaseRequest(INVENTORY_ENDPOINT+'?select=id,name,category,quantity,notes&order=name.asc');if(!rows.length)throw seedError;}
       }
     }
-    inventory=rows.map(fromRemote);
-    saveInventory();renderInventory();render();
-    status.textContent='Synchronisé';
-  }catch(error){
-    console.error('Supabase inventory:',error);
-    status.textContent='Hors ligne / erreur';
-    toast('Connexion Supabase impossible. Vérifie la table et les règles d’accès.');
-  }
+    inventory=rows.map(fromRemote);saveInventory();
+    let accessoryRows=await supabaseRequest(ACCESSORY_ENDPOINT+'?select=id,name,category,quantity,notes&order=name.asc');
+    if(!accessoryRows.length){
+      const payload=defaultAccessories.map((x)=>({name:x[0],category:accessoryCategory(x[0]),quantity:x[1],notes:x[2]||''}));
+      if(payload.length){
+        try{accessoryRows=await supabaseRequest(ACCESSORY_ENDPOINT+'?select=id,name,category,quantity,notes',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(payload)});}
+        catch(seedError){accessoryRows=await supabaseRequest(ACCESSORY_ENDPOINT+'?select=id,name,category,quantity,notes&order=name.asc');if(!accessoryRows.length)throw seedError;}
+      }
+    }
+    accessoryInventory=accessoryRows.map(fromRemote);
+    renderInventory();render();status.textContent='Inventaire partagé synchronisé';
+  }catch(error){console.error('Supabase inventory:',error);status.textContent='Erreur de synchronisation';toast('Erreur Supabase : '+(error.message||'connexion impossible'));}
 }
-async function saveRemoteItem(item,isNew){
+function accessoryCategory(name){
+  if(/câble|cable|DMX|Ethernet|XLR|USB|HDMI|rallonge|multiprise|adaptateur|terminaison|bloc secteur/i.test(name))return 'Câblage';
+  if(/pied|pont|embase|tube|échelle|echelle|élingue|elingue|stand|passe cable/i.test(name))return 'Structure';
+  return 'Divers';
+}
+async function saveRemoteItem(item,isNew,kind='material'){
+  const endpoint=kind==='accessory'?ACCESSORY_ENDPOINT:INVENTORY_ENDPOINT;
   if(isNew){
-    const rows=await supabaseRequest(INVENTORY_ENDPOINT+'?select=id,name,category,quantity,notes',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(toRemote(item))});
+    const rows=await supabaseRequest(endpoint+'?select=id,name,category,quantity,notes',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(toRemote(item))});
     return fromRemote(rows[0]);
   }
-  const rows=await supabaseRequest(INVENTORY_ENDPOINT+'?id=eq.'+encodeURIComponent(item.id)+'&select=id,name,category,quantity,notes',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(toRemote(item))});
+  const rows=await supabaseRequest(endpoint+'?id=eq.'+encodeURIComponent(item.id)+'&select=id,name,category,quantity,notes',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(toRemote(item))});
   if(!rows.length)throw new Error('Aucune ligne mise à jour');
   return fromRemote(rows[0]);
 }
-async function deleteRemoteItem(item){
-  await supabaseRequest(INVENTORY_ENDPOINT+'?id=eq.'+encodeURIComponent(item.id),{method:'DELETE'});
+async function deleteRemoteItem(item,kind='material'){
+  const endpoint=kind==='accessory'?ACCESSORY_ENDPOINT:INVENTORY_ENDPOINT;
+  await supabaseRequest(endpoint+'?id=eq.'+encodeURIComponent(item.id),{method:'DELETE'});
 }
 function save(){localStorage.setItem('eventspix-source-v1',JSON.stringify(state))}
 function getMaterials(){
   return inventory.map(x=>({id:'m'+x.id,name:x.name,qty:Number(x.qty)||0,cat:x.cat,note:x.note,type:'m'}));
 }
 function getAll(){
-  return [...getMaterials(),...accessories.map((x,i)=>({id:'a'+i,name:x[0],qty:x[1],note:x[2],type:'a'}))];
+  return [...getMaterials(),...accessoryInventory.map(x=>({id:'a'+x.id,name:x.name,qty:Number(x.qty)||0,note:x.note,cat:x.cat,type:'a'}))];
 }
 function get(i){return state.selected[i.id]}
 
@@ -272,7 +285,7 @@ function row(i){
   let s=get(i),q=s?.qty||i.qty;
   return `<div class="row ${s?'selected':''}">
     <input type="checkbox" data-check="${i.id}" ${s?'checked':''}>
-    <div><b>${esc(i.name)}</b><small>${i.type==='m'?esc(i.cat):' '}</small></div>
+    <div><b>${esc(i.name)}</b><small>${esc(i.cat||'')}</small></div>
     <div class="quantity"><button data-q="${i.id}" data-d="-1">−</button><span>${q}</span><button data-q="${i.id}" data-d="1">+</button></div>
     <span class="note">${esc(i.note)}</span>
   </div>`;
@@ -318,7 +331,7 @@ function bind(){
   e.oninput=()=>{state.event[id]=e.value;save()}
 });
 
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('nav.tabs button[data-page]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button,.panel').forEach(x=>x.classList.remove('active'));
   b.classList.add('active');$('#'+b.dataset.page).classList.add('active');
   if(b.dataset.page==='inventaire')renderInventory();
@@ -329,61 +342,42 @@ function table(id,headers,data){
     data.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody>';
 }
 
+function currentInventory(){return inventoryKind==='accessory'?accessoryInventory:inventory}
 function renderInventory(){
-  $('#inventoryCount').textContent=`${inventory.length} article${inventory.length>1?'s':''}`;
-  $('#inventoryTable').innerHTML=
-    '<thead><tr><th>Matériel</th><th>Catégorie</th><th>Quantité disponible</th><th>Notes</th><th>Actions</th></tr></thead><tbody>'+
-    inventory.map(x=>`<tr>
-      <td><b>${esc(x.name)}</b></td><td>${esc(x.cat)}</td><td>${esc(x.qty)}</td><td>${esc(x.note||'')}</td>
-      <td class="actions-cell"><button class="mini" data-edit="${esc(x.id)}">Modifier</button><button class="mini delete" data-delete="${esc(x.id)}">Supprimer</button></td>
-    </tr>`).join('')+'</tbody>';
-
-  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
-    const x=inventory.find(i=>i.id===b.dataset.edit);if(!x)return;
-    editingId=x.id;
-    $('#invName').value=x.name;$('#invCat').value=x.cat;$('#invQty').value=x.qty;$('#invNote').value=x.note||'';
-    $('#inventoryForm').classList.add('show');$('#saveInventory').textContent='Enregistrer les modifications';
-    window.scrollTo({top:document.querySelector('#inventaire').offsetTop,behavior:'smooth'});
-  });
-
-  document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{
-    const x=inventory.find(i=>i.id===b.dataset.delete);if(!x)return;
-    if(!confirm(`Supprimer « ${x.name} » de l'inventaire partagé ? Il disparaîtra aussi de Prestation sur les autres appareils.`))return;
-    try{
-      await deleteRemoteItem(x);
-      inventory=inventory.filter(i=>i.id!==x.id);delete state.selected['m'+x.id];
-      saveInventory();save();renderInventory();render();toast('Matériel supprimé partout');
-    }catch(error){console.error(error);toast('Suppression impossible : '+(error.message||'erreur Supabase'));}
-  });
-}
+  const list=currentInventory();
+  $('#inventoryHeading').textContent=inventoryKind==='accessory'?'Inventaire – Accessoires':'Inventaire – Matériel';
+  $('#inventoryCount').textContent=`${list.length} article${list.length>1?'s':''}`;
+  $('#addInventory').textContent=inventoryKind==='accessory'?'+ Ajouter un accessoire':'+ Ajouter du matériel';
+  $('#materialTab').classList.toggle('active',inventoryKind==='material');
+  $('#accessoryTab').classList.toggle('active',inventoryKind==='accessory');
+  $('#inventoryTable').innerHTML='<thead><tr><th>Nom</th><th>Catégorie</th><th>Quantité disponible</th><th>Notes</th><th>Actions</th></tr></thead><tbody>'+
+    list.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.cat)}</td><td>${esc(x.qty)}</td><td>${esc(x.note||'')}</td><td class="actions-cell"><button class="mini" data-edit="${esc(x.id)}">Modifier</button><button class="mini delete" data-delete="${esc(x.id)}">Supprimer</button></td></tr>`).join('')+'</tbody>';}
+$('#materialTab').onclick=()=>{inventoryKind='material';editingId=null;$('#inventoryForm').classList.remove('show');renderInventory()};
+$('#accessoryTab').onclick=()=>{inventoryKind='accessory';editingId=null;$('#inventoryForm').classList.remove('show');renderInventory()};
+document.addEventListener('click',e=>{
+  const edit=e.target.closest('[data-edit]');
+  if(edit){const list=currentInventory(),x=list.find(i=>String(i.id)===edit.dataset.edit);if(!x)return;editingId=x.id;editingKind=inventoryKind;$('#invName').value=x.name;$('#invCat').value=x.cat;$('#invQty').value=x.qty;$('#invNote').value=x.note||'';$('#inventoryForm').classList.add('show');$('#saveInventory').textContent='Enregistrer les modifications';}
+  const del=e.target.closest('[data-delete]');
+  if(del){const list=currentInventory(),x=list.find(i=>String(i.id)===del.dataset.delete);if(!x)return;if(!confirm(`Supprimer « ${x.name} » de l'inventaire partagé ?`))return;
+    deleteRemoteItem(x,inventoryKind).then(()=>{if(inventoryKind==='accessory')accessoryInventory=accessoryInventory.filter(i=>i.id!==x.id);else inventory=inventory.filter(i=>i.id!==x.id);delete state.selected[(inventoryKind==='accessory'?'a':'m')+x.id];saveInventory();save();renderInventory();render();toast('Élément supprimé partout')}).catch(err=>toast('Suppression impossible : '+err.message));}
+});
 
 function clearForm(){
   editingId=null;$('#invName').value='';$('#invCat').value='Audio';$('#invQty').value=1;$('#invNote').value='';
   $('#saveInventory').textContent='Enregistrer';
 }
-$('#addInventory').onclick=()=>{$('#inventoryForm').classList.add('show');clearForm();$('#invName').focus()};
+$('#addInventory').onclick=()=>{$('#inventoryForm').classList.add('show');clearForm();editingKind=inventoryKind;$('#invCat').innerHTML=inventoryKind==='accessory'?'<option>Câblage</option><option>Structure</option><option>Divers</option><option>Autre</option>':'<option>Audio</option><option>Lumière</option><option>DJ/Contrôle</option><option>FX</option><option>Video</option><option>Photo video</option><option>Structure</option><option>Autre</option>';$('#invCat').value=inventoryKind==='accessory'?'Câblage':'Audio';$('#invName').focus()};
 $('#cancelInventory').onclick=()=>{$('#inventoryForm').classList.remove('show');clearForm()};
 $('#saveInventory').onclick=async()=>{
   const name=$('#invName').value.trim(),cat=$('#invCat').value,qty=Math.max(0,Number($('#invQty').value)||0),note=$('#invNote').value.trim();
-  if(!name){toast('Indique le nom du matériel');return}
+  if(!name){toast('Indique le nom');return}
+  const kind=editingId?editingKind:inventoryKind,collection=kind==='accessory'?accessoryInventory:inventory;
   const button=$('#saveInventory');button.disabled=true;button.textContent='Synchronisation…';
-  try{
-    let saved;
-    if(editingId){
-      const x=inventory.find(i=>i.id===editingId);if(!x)throw new Error('Matériel introuvable');
-      saved=await saveRemoteItem({...x,name,cat,qty,note},false);
-      inventory=inventory.map(i=>i.id===editingId?saved:i);
-      toast('Matériel modifié et synchronisé');
-    }else{
-      saved=await saveRemoteItem({name,cat,qty,note},true);
-      inventory.push(saved);
-      toast('Matériel ajouté et synchronisé');
-    }
-    saveInventory();$('#syncStatus').textContent='Synchronisé';
-    $('#inventoryForm').classList.remove('show');clearForm();renderInventory();render();
-  }catch(error){
-    console.error(error);toast('Enregistrement impossible : '+(error.message||'erreur Supabase'));
-  }finally{button.disabled=false;button.textContent=editingId?'Enregistrer les modifications':'Enregistrer'}
+  try{let saved;if(editingId){const x=collection.find(i=>i.id===editingId);if(!x)throw new Error('Élément introuvable');saved=await saveRemoteItem({...x,name,cat,qty,note},false,kind);if(kind==='accessory')accessoryInventory=accessoryInventory.map(i=>i.id===editingId?saved:i);else inventory=inventory.map(i=>i.id===editingId?saved:i);toast('Modification synchronisée');}
+    else{saved=await saveRemoteItem({name,cat,qty,note},true,kind);if(kind==='accessory')accessoryInventory.push(saved);else inventory.push(saved);toast('Ajout synchronisé');}
+    saveInventory();$('#inventoryForm').classList.remove('show');clearForm();renderInventory();render();$('#syncStatus').textContent='Inventaire partagé synchronisé';
+  }catch(error){console.error(error);toast('Enregistrement impossible : '+(error.message||'erreur Supabase'));}
+  finally{button.disabled=false;button.textContent='Enregistrer';}
 };
 
 table('#rulesTable',['Matériel','Accessoire','Ratio / règle','Exemple','Notes'],rules.map(x=>[...x,'']));
@@ -405,6 +399,7 @@ $('#reset').onclick=()=>{
 };
 
 render();renderInventory();loadInventoryFromSupabase();
+setInterval(loadInventoryFromSupabase,15000);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('service-worker.js');
 </script>
 </body>
